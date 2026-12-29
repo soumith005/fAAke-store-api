@@ -6,38 +6,248 @@
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:8080" },
-    { "key": "productId", "value": "1" }
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "productId",
+      "value": "1"
+    }
   ],
   "item": [
     {
       "name": "Create product",
-      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-        "pm.test('Created with 201', function () { pm.response.to.have.status(201); });",
-        "if (pm.response.code === 201) pm.collectionVariables.set('productId', pm.response.json().id);"
-      ]}}],
-      "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": { "mode": "raw", "raw": "{\n  \"title\": \"Wireless Mechanical Keyboard\",\n  \"price\": 2499.00,\n  \"category\": \"electronics\",\n  \"description\": \"Compact keyboard with tactile switches and USB-C connectivity.\",\n  \"imageUrl\": \"https://example.com/keyboard.jpg\"\n}", "options": { "raw": { "language": "json" } } },
-        "url": "{{baseUrl}}/api/products" }
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 201 Created', () => pm.response.to.have.status(201));",
+              "pm.test('Response contains generated product ID', () => pm.expect(pm.response.json().id).to.be.a('number'));",
+              "if (pm.response.code === 201) pm.collectionVariables.set('productId', pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Wireless Mechanical Keyboard\",\n  \"price\": 2499.00,\n  \"category\": \"electronics\",\n  \"description\": \"Compact keyboard with tactile switches and USB-C connectivity.\",\n  \"imageUrl\": \"https://example.com/keyboard.jpg\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/api/products"
+      }
     },
-    { "name": "Get all products (paged)", "request": { "method": "GET", "url": "{{baseUrl}}/api/products?page=0&size=10&sortBy=title&direction=asc" } },
-    { "name": "Get product by ID", "request": { "method": "GET", "url": "{{baseUrl}}/api/products/{{productId}}" } },
+    {
+      "name": "Get all products (paged)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?page=0&size=10&sortBy=title&direction=asc"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Response contains paginated content', () => pm.expect(pm.response.json().content).to.be.an('array'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get product by ID",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products/{{productId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Returned ID matches requested ID', () => pm.expect(String(pm.response.json().id)).to.eql(pm.collectionVariables.get('productId')));"
+            ]
+          }
+        }
+      ]
+    },
     {
       "name": "Update product",
-      "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": { "mode": "raw", "raw": "{\n  \"title\": \"Updated Mechanical Keyboard\",\n  \"price\": 2699.00,\n  \"category\": \"electronics\",\n  \"description\": \"Updated compact keyboard with tactile switches.\",\n  \"imageUrl\": \"https://example.com/keyboard-v2.jpg\"\n}", "options": { "raw": { "language": "json" } } },
-        "url": "{{baseUrl}}/api/products/{{productId}}" }
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Updated Mechanical Keyboard\",\n  \"price\": 2699.00,\n  \"category\": \"electronics\",\n  \"description\": \"Updated compact keyboard with tactile switches.\",\n  \"imageUrl\": \"https://example.com/keyboard-v2.jpg\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/api/products/{{productId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Product title was updated', () => pm.expect(pm.response.json().title).to.eql('Updated Mechanical Keyboard'));"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "Invalid payload (expect 400)",
-      "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": { "mode": "raw", "raw": "{\n  \"title\": \" \",\n  \"price\": -5,\n  \"category\": \"\",\n  \"description\": \"\",\n  \"imageUrl\": \"not-a-url\"\n}", "options": { "raw": { "language": "json" } } },
-        "url": "{{baseUrl}}/api/products" }
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \" \",\n  \"price\": -5,\n  \"category\": \"\",\n  \"description\": \"\",\n  \"imageUrl\": \"not-a-url\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/api/products"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Rejects invalid input with 400', () => pm.response.to.have.status(400));",
+              "pm.test('Returns field validation details', () => pm.expect(pm.response.json().validationErrors).to.be.an('object'));"
+            ]
+          }
+        }
+      ]
     },
-    { "name": "Unknown product (expect 404)", "request": { "method": "GET", "url": "{{baseUrl}}/api/products/999999" } },
-    { "name": "Invalid pagination (expect 400)", "request": { "method": "GET", "url": "{{baseUrl}}/api/products?page=-1&size=500" } },
-    { "name": "FakeStore - get all external products", "request": { "method": "GET", "url": "{{baseUrl}}/api/fakestore/products" } },
-    { "name": "FakeStore - get external product 1", "request": { "method": "GET", "url": "{{baseUrl}}/api/fakestore/products/1" } },
-    { "name": "Delete product (run last)", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/products/{{productId}}" } }
+    {
+      "name": "Unknown product (expect 404)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products/999999"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 404 Not Found', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalid pagination (expect 400)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?page=-1&size=500"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Rejects invalid pagination with 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "FakeStore - get all external products",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/fakestore/products"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('FakeStore returns 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Response is a product array', () => pm.expect(pm.response.json()).to.be.an('array'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "FakeStore - get external product 1",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/fakestore/products/1"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('FakeStore returns 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Response has product fields', () => pm.expect(pm.response.json()).to.have.property('title'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Delete product (run last)",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/products/{{productId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 204 No Content', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    }
   ]
 }
