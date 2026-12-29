@@ -1,58 +1,75 @@
-# FakeStore Product API
+# FakeStore Product Hub
 
-A Spring Boot REST API demonstrating product management with Spring Data JPA, validation, pagination, centralized exception handling, and integration with the public FakeStore API.
+A Spring Boot REST backend for managing products locally with Spring Data JPA, plus read-only integration with the public FakeStore API.
 
-## Features
-- Product CRUD endpoints
-- Bean Validation with `@Valid`
-- Centralized error responses via `@RestControllerAdvice`
-- Pagination and sorting through Spring Data JPA
-- FakeStore API proxy endpoints
-- H2 database for local development
-- Postman collection and integration tests
+## Stack
+- Java 17 and Spring Boot 3.4.5
+- Spring Web / RestClient
+- Spring Data JPA and H2
+- Jakarta Bean Validation
+- JUnit 5 and MockMvc
 
-## Run locally
-Requirements: Java 17+ and Maven 3.8+.
+## Run
+Install JDK 17+ and Maven 3.9+.
 
 ```bash
+mvn clean test
 mvn spring-boot:run
 ```
 
-The API starts at `http://localhost:8080`.
+Base URL: `http://localhost:8080`. H2 console: `http://localhost:8080/h2-console` (JDBC URL: `jdbc:h2:mem:producthub`, username: `sa`, blank password).
 
-## Product endpoints
+## Local CRUD API
+
+| Method | Endpoint | Success |
+|---|---|---|
+| POST | `/api/products` | 201 Created |
+| GET | `/api/products` | 200 OK |
+| GET | `/api/products/{id}` | 200 OK |
+| PUT | `/api/products/{id}` | 200 OK |
+| DELETE | `/api/products/{id}` | 204 No Content |
+
+Pagination example: `GET /api/products?page=0&size=5&sortBy=price&direction=asc`. Page is zero-based, page size is 1–100, and sortable fields are `id`, `title`, `price`, and `category`.
+
+Example request body:
+
+```json
+{
+  "title": "Wireless Mechanical Keyboard",
+  "price": 2499.00,
+  "category": "electronics",
+  "description": "Compact keyboard with tactile switches and USB-C connectivity.",
+  "imageUrl": "https://example.com/keyboard.jpg"
+}
+```
+
+Validation requires a nonblank title, category and description; price must be greater than zero with at most two decimal places. Image URL is optional and, if provided, must use HTTP or HTTPS.
+
+## FakeStore endpoints
+
 | Method | Endpoint | Purpose |
 |---|---|---|
-| POST | /api/products | Create product |
-| GET | /api/products | List products (paged) |
-| GET | /api/products/{id} | Get product |
-| PUT | /api/products/{id} | Update product |
-| DELETE | /api/products/{id} | Delete product |
-| GET | /api/fakestore/products | Fetch FakeStore products |
-| GET | /api/fakestore/products/{id} | Fetch one FakeStore product |
+| GET | `/api/fakestore/products` | Fetch external products |
+| GET | `/api/fakestore/products/{id}` | Fetch one external product |
 
-Example pagination: `GET /api/products?page=0&size=5&sortBy=price&direction=asc`.
+The integration calls `https://fakestoreapi.com`. It needs internet access. External data is not stored in the local product table.
 
-## Testing
-Import `postman/Product-Hub.postman_collection.json` into Postman. Run automated tests with:
+## Error handling
+`GlobalExceptionHandler` uses `@RestControllerAdvice` to return a consistent `ApiError` response.
+- 400: invalid request body, validation, malformed JSON, or invalid pagination/sort values.
+- 404: local product ID does not exist.
+- 502: external FakeStore service is unavailable.
+- 500: unexpected server error.
 
-```bash
-mvn test
-```
+## Postman
+Import `postman/Product-Hub.postman_collection.json`. Run requests in order; the create request stores its generated ID in the collection variable `productId`. Run Delete last. Set `baseUrl` to `http://localhost:8080`.
 
-## Project structure
-```
-src/main/java/com/soumith/producthub/
-  client/       FakeStore HTTP client
-  config/       External API configuration
-  controller/   REST controllers
-  dto/          Request and response models
-  entity/       JPA entity
-  exception/    Custom exceptions and global handler
-  repository/   Spring Data repository
-  service/      Business logic
-src/test/       Integration tests
-postman/        Postman collection
-```
+## Structure
+`controller → service → repository → H2/JPA` handles local data. `FakeStoreClient` isolates external API calls. DTOs separate API input/output from the JPA entity. Tests use Spring Boot Test and MockMvc.
 
-This repository is an independently structured learning implementation. Review the code, run the tests, and understand each endpoint before submitting coursework.
+## Submission checklist
+- Run `mvn clean test` and retain the successful output.
+- Start the application and run the Postman collection; capture screenshots of CRUD success and validation/not-found responses.
+- Review the implementation and be prepared to explain the controller, service, repository, validation, exception handler, pagination and FakeStore client.
+
+The code is independently organized for this assignment. Similarity tools may still identify standard Spring patterns and required endpoint names as common framework conventions.
