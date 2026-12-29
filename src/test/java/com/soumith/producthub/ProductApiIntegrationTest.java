@@ -26,7 +26,8 @@ class ProductApiIntegrationTest {
                 .andExpect(jsonPath("$.id").isNumber())
                 .andReturn().getResponse().getContentAsString();
 
-        String id = String.valueOf(com.jayway.jsonpath.JsonPath.read(response, "$.id"));
+        Object idValue = com.jayway.jsonpath.JsonPath.read(response, "$.id");
+        String id = String.valueOf(idValue);
         mvc.perform(get("/api/products/{id}", id))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("Desk Lamp"));
@@ -39,7 +40,8 @@ class ProductApiIntegrationTest {
                                 {"title":"Mouse","price":500,"category":"electronics","description":"Optical mouse"}
                                 """))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        String id = String.valueOf(com.jayway.jsonpath.JsonPath.read(created, "$.id"));
+        Object idValue = com.jayway.jsonpath.JsonPath.read(created, "$.id");
+        String id = String.valueOf(idValue);
         mvc.perform(put("/api/products/{id}", id).contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"title":"Gaming Mouse","price":1200,"category":"electronics","description":"Updated mouse"}
