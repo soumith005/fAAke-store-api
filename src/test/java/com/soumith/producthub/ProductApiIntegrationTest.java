@@ -57,7 +57,8 @@ class ProductApiIntegrationTest {
                                 {"title":"Bottle","price":150,"category":"home","description":"Steel bottle"}
                                 """))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        String id = String.valueOf(com.jayway.jsonpath.JsonPath.read(created, "$.id"));
+        Object idValue = com.jayway.jsonpath.JsonPath.read(created, "$.id");
+        String id = String.valueOf(idValue);
         mvc.perform(delete("/api/products/{id}", id)).andExpect(status().isNoContent());
         mvc.perform(get("/api/products/{id}", id)).andExpect(status().isNotFound());
     }
